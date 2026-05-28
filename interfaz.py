@@ -6,20 +6,27 @@ from dataBase import conectar, crear_tablas
 from datetime import datetime, timedelta
 import random
 
-# =========================
-# CREAR TABLAS Y PARCELAS
-# =========================
+
+# =========================================================
+# INICIALIZACIÓN DEL SISTEMA
+# Se crean las tablas de la base de datos si no existen
+# y se inicializan las parcelas del camping.
+# =========================================================
+
 crear_tablas()
 inicializar_parcelas()
 
-# =========================
+# =========================================================
 # FECHA DEL JUEGO
-# =========================
+# Se obtiene la fecha actual del sistema persistente (SQLite)
+# Esto permite que el "tiempo del juego" continúe entre sesiones.
+# # =======================================================
 fecha_actual = obtener_fecha()
 
-# =========================
+# =========================================================
 # DINERO DEL CAMPING
-# =========================
+# Se obtiene el dinero acumulado guardado en la base de datos
+# =========================================================
 dinero_camping = obtener_dinero()
 
 #========================
@@ -29,7 +36,7 @@ parpadeo_estado = False
 filas_interfaz = {}
 
 # =========================
-# VENTANA
+# CREACIÓN DE LA VENTANA PRINCIPAL (Tkinter)
 # =========================
 ventana = tk.Tk()
 ventana.title("Camping Buena Vista")
@@ -42,6 +49,10 @@ canvas.pack()
 # CERRAR APLICACIÓN
 # =========================
 def cerrar_app():
+    """
+    Se ejecuta al cerrar la ventana.
+    Guarda el estado del dinero y la fecha en SQLite.
+    """
     guardar_dinero(dinero_camping)
     guardar_fecha(fecha_actual)
     ventana.destroy()
@@ -49,31 +60,39 @@ def cerrar_app():
 ventana.protocol("WM_DELETE_WINDOW", cerrar_app)
 
 # =========================
-# FECHA UI
+# INTERFAZ DE FECHA
 # =========================
 label_fecha = tk.Label(ventana, text="")
 label_fecha.place(x=600, y=20)
 
 def actualizar_fecha():
+    """Actualiza el label con la fecha actual del juego"""
+
     label_fecha.config(text=f"Día: {fecha_actual.strftime('%Y-%m-%d')}")
 
 actualizar_fecha()
 
 def pasar_dia():
+    """
+    Simula el paso de un día en el juego.
+    Aumenta la fecha y la guarda en la base de datos.
+    """
     global fecha_actual
     fecha_actual += timedelta(days=1)
     guardar_fecha(fecha_actual)
     actualizar_fecha()
 
 # =========================
-#DINERO UI
+# INTERFAZ DE DINERO
 # =========================
 label_dinero = tk.Label(ventana,text=f"Monedero: {dinero_camping} €",font=("Arial", 10),bg="white")
 label_dinero.place(x=1150, y=20)
 
-# =========================
-# IMÁGENES
-# =========================
+# =========================================================
+# CARGA DE IMÁGENES DEL JUEGO
+# Imagen del mapa de parcelas
+# =========================================================
+
 parcela_img = tk.PhotoImage(file="imagenes/parcelasDefinitivo.png")
 caravana_mov = tk.PhotoImage(file="imagenes/cocheCarretera.png")
 caravana_parada = tk.PhotoImage(file="imagenes/cocheAparcado.png")
@@ -91,9 +110,9 @@ clientes_imgs = [
 libro_img = tk.PhotoImage(file="imagenes/libro.png")
 
 
-# =========================
-# PARCELAS (COORDENADAS)
-# =========================
+# =========================================================
+# DEFINICIÓN DE PARCELAS (COORDENADAS EN PANTALLA)
+# =========================================================
 parcelas = {}
 
 x_base = 471
@@ -110,17 +129,22 @@ for fila in range(2):
         parcelas[id_parcela] = (x, y)
         id_parcela += 1
 
-# =========================
+# =========================================================
 # CARAVANAS EN PANTALLA
-# =========================
+# Guarda las caravanas activas en el canvas
+# =========================================================
 caravanas_canvas = {}
 
 
 
-# =========================
-# CARGAR ESTADO DESDE BD
-# =========================
+# =========================================================
+# CARGAR ESTADO DESDE BASE DE DATOS (SQL)
+# =========================================================
 def cargar_estado():
+    """
+    Recupera las estancias activas desde SQLite
+    (aquellas que no tienen fecha de salida).
+    """
     conn = conectar()
     cursor = conn.cursor()
 
@@ -145,20 +169,27 @@ def cargar_estado():
 
     conn.close()
 
-# =========================
-# FORMULARIO
-# =========================
+# =========================================================
+# FORMULARIO DE CHECK-IN
+# =========================================================
 def abrir_formulario(callback_aparcar):
+    """
+    Abre una ventana para registrar un nuevo cliente
+    y asignarle una parcela.
+    """
 
     form = tk.Toplevel(ventana)
     form.title("Check-in cliente")
 
-    # =========================
-    # CONTENEDORES
-    # =========================
+    # -------------------------
+    # PANEL IZQUIERDO (DATOS)
+    # -------------------------
     izquierda = tk.Frame(form)
     izquierda.pack(side="left", padx=20, pady=20)
 
+    # -------------------------
+    # PANEL DERECHO (IMAGEN)
+    # -------------------------
     derecha = tk.Frame(form)
     derecha.pack(side="right", padx=20, pady=20)
 
@@ -204,9 +235,12 @@ def abrir_formulario(callback_aparcar):
     label_img.pack()
 
     # =========================
-    # GUARDAR
+    # GUARDAR CLIENTE
     # =========================
     def guardar():
+        """
+        Inserta cliente en BD y registra estancia.
+        """
 
         nom = nombre.get().strip()
         ape = apellidos.get().strip()
@@ -222,7 +256,6 @@ def abrir_formulario(callback_aparcar):
 
         alta_cliente_datos(nom,ape,mat,pa,tel)
 
-        print("Datos enviados:", mat, pa, fecha_prev)
         id_parcela = ingreso(mat, pa, fecha_actual, fecha_prev)
 
         if id_parcela is None:
@@ -235,9 +268,12 @@ def abrir_formulario(callback_aparcar):
     tk.Button(izquierda, text="Guardar", command=guardar).pack(pady=10)
 
 # =========================
-# LLEGADA
+# LLEGADA DE CARAVANA
 # =========================
 def llegada():
+    """
+    Simula la llegada de una caravana al camping.
+    """
 
     caravana = canvas.create_image(175, 590, image=caravana_mov)
 
@@ -246,7 +282,6 @@ def llegada():
         def aparcar(id_parcela, mat, pa):
 
             if id_parcela not in parcelas:
-                print("Parcela inválida:", id_parcela)
                 return
 
             x, y = parcelas[id_parcela]
@@ -264,9 +299,13 @@ def llegada():
     canvas.tag_bind(caravana, "<Button-1>", on_click)
 
 # =========================
-# SALIDA / FACTURA
+# SALIDA + FACTURA
 # =========================
 def salida(id_parcela):
+    """
+    Calcula factura y libera parcela.
+    """
+
 
     if id_parcela not in caravanas_canvas:
         return
@@ -330,6 +369,12 @@ def salida(id_parcela):
     # CONFIRMAR PAGO
     # =========================
     def confirmar():
+        """
+        Confirma pago:
+        - actualiza dinero (SQLite)
+        - cierra estancia
+        - libera parcela
+        """
 
         global dinero_camping
 
@@ -357,9 +402,12 @@ def salida(id_parcela):
 
 
 # =========================
-# VER BASE DE DATOS
+# CONSULTAR BASE DE DATOS
 # =========================
 def ver_base_datos():
+    """
+    Muestra un “libro” con datos de clientes, estancias y parcelas.
+    """
 
     ventana_bd = tk.Toplevel(ventana)
     ventana_bd.title("Libro del Camping")
@@ -537,6 +585,13 @@ def ver_base_datos():
     cargar_pagina()
 
 def caravanas_salen_hoy():
+    """
+    Obtiene desde SQLite las caravanas cuya fecha
+    prevista de salida coincide con el día actual.
+    
+    Ejemplo de uso:
+    datos = caravanas_salen_hoy()
+    """
     conn = conectar()
     cursor = conn.cursor()
 
@@ -553,6 +608,14 @@ def caravanas_salen_hoy():
 
     return datos
 def actualizar_parpadeo():
+    """
+    Hace parpadear las caravanas cuya salida es hoy.
+    El efecto visual se consigue ocultando y mostrando
+    la imagen repetidamente.
+
+    Ejemplo de uso:
+    actualizar_parpadeo()
+    """
     global parpadeo_estado
 
     datos = caravanas_salen_hoy()

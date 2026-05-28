@@ -4,6 +4,7 @@
 # =========================
 from datetime import datetime
 from dataBase import conectar
+import sqlite3
 
 
 # =========================
@@ -95,8 +96,7 @@ def alta_cliente_datos(nombre, apellidos, matricula, pais, telefono):
 
         conn.commit()
 
-    except:
-        # Si el cliente ya existe,
+    except sqlite3.IntegrityError:  # Si el cliente ya existe,
         # simplemente se ignora el error.
         pass
 
@@ -209,6 +209,8 @@ def ingreso(matricula, pais, fecha_actual, fecha_prevista):
 
 # =========================
 # FACTURACIÓN
+# Precio:
+# 20€ entrada fija + 40€ por día alojado
 # =========================
 def facturar_datos(matricula, pais, fecha_actual):
     """
@@ -320,6 +322,9 @@ def facturar_datos(matricula, pais, fecha_actual):
 
 # =========================
 # DINERO CAMPING
+# Persistencia de datos:
+# La información permanece guardada incluso
+# después de cerrar la aplicación.
 # =========================
 def obtener_dinero():
     """
@@ -388,6 +393,9 @@ def guardar_dinero(nuevo_dinero):
 
 # =========================
 # FECHA DEL SISTEMA
+# Persistencia de datos:
+# La información permanece guardada incluso
+# después de cerrar la aplicación.
 # =========================
 def obtener_fecha():
     """
